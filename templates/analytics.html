@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Analytics - {{ app_name }}{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="glass-card kpi-card">
+            <div class="kpi-icon bg-savings"><i class="bi bi-percent"></i></div>
+            <div class="kpi-value">{{ savings_pct }}%</div>
+            <div class="kpi-label">Savings Rate</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="glass-card kpi-card">
+            <div class="kpi-icon bg-expense"><i class="bi bi-tags-fill"></i></div>
+            <div class="kpi-value" style="font-size:1.2rem">{{ top_category }}</div>
+            <div class="kpi-label">Top Expense Category</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="glass-card kpi-card">
+            <div class="kpi-icon bg-balance"><i class="bi bi-calendar-event-fill"></i></div>
+            <div class="kpi-value" style="font-size:1.2rem">{{ highest_month }}</div>
+            <div class="kpi-label">Highest Spending Month</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="glass-card kpi-card">
+            <div class="kpi-icon bg-income"><i class="bi bi-calendar-day-fill"></i></div>
+            <div class="kpi-value">{{ avg_daily_expense | currency(current_user.currency) }}</div>
+            <div class="kpi-label">Average Daily Expense</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="glass-card">
+            <h6 class="card-title-custom mb-3">Category-wise Spending</h6>
+            {% if category_rows %}
+            <canvas id="analyticsCategoryChart" height="220"></canvas>
+            {% else %}
+            <div class="empty-state"><i class="bi bi-bar-chart"></i><p>No expense data yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="glass-card">
+            <h6 class="card-title-custom mb-3">Key Metrics</h6>
+            <ul class="list-unstyled metric-list">
+                <li><span>Total Income</span><strong class="text-success">{{ total_income | currency(current_user.currency) }}</strong></li>
+                <li><span>Total Expense</span><strong class="text-danger">{{ total_expense | currency(current_user.currency) }}</strong></li>
+                <li><span>Average Income (per entry)</span><strong>{{ avg_income | currency(current_user.currency) }}</strong></li>
+                <li><span>Average Daily Expense</span><strong>{{ avg_daily_expense | currency(current_user.currency) }}</strong></li>
+                <li><span>Savings %</span><strong>{{ savings_pct }}%</strong></li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.analyticsData = {
+        labels: {{ category_rows | map(attribute=0) | list | tojson }},
+        values: {{ category_rows | map(attribute=1) | list | tojson }}
+    };
+</script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

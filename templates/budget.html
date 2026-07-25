@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Budget - {{ app_name }}{% endblock %}
+{% block page_title %}Budget Planner{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="glass-card">
+            <h6 class="card-title-custom mb-3">Set Budget for {{ month_name }} {{ year }}</h6>
+            <form method="POST" action="{{ url_for('budget.set_budget') }}" class="row g-2">
+                <input type="hidden" name="month" value="{{ month }}">
+                <input type="hidden" name="year" value="{{ year }}">
+                <div class="col-12">
+                    <label class="form-label small">Monthly Budget Amount</label>
+                    <input type="number" step="0.01" min="0.01" name="amount" class="form-control"
+                           value="{{ budget.amount if budget else '' }}" placeholder="e.g. 30000" required>
+                </div>
+                <div class="col-12 mt-3">
+                    <button type="submit" class="btn btn-gradient w-100">
+                        {{ 'Update Budget' if budget else 'Create Budget' }}
+                    </button>
+                </div>
+            </form>
+
+            <hr class="my-4">
+
+            <form method="GET" class="row g-2 align-items-end">
+                <div class="col-6">
+                    <label class="form-label small">Month</label>
+                    <select name="month" class="form-select">
+                        {% for m in range(1, 13) %}
+                        <option value="{{ m }}" {{ 'selected' if m == month }}>{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small">Year</label>
+                    <input type="number" name="year" class="form-control" value="{{ year }}">
+                </div>
+                <div class="col-12 mt-2">
+                    <button type="submit" class="btn btn-outline-custom w-100">View</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="glass-card mb-3">
+            <h6 class="card-title-custom mb-3">Budget Progress</h6>
+            {% if budget %}
+            <div class="d-flex justify-content-between mb-2">
+                <span>Spent: <strong>{{ spent | currency(current_user.currency) }}</strong></span>
+                <span>Budget: <strong>{{ budget.amount | currency(current_user.currency) }}</strong></span>
+            </div>
+            <div class="progress progress-thick mb-2">
+                <div class="progress-bar {{ 'bg-danger' if status == 'exceeded' else 'bg-warning' if status == 'warning' else 'bg-success' }}"
+                     style="width: {{ [percentage, 100] | min }}%"></div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted">
+                <span>{{ percentage }}% used</span>
+                <span>Remaining: {{ remaining | currency(current_user.currency) }}</span>
+            </div>
+
+            {% if status == 'exceeded' %}
+            <div class="alert alert-danger glass-alert mt-3 mb-0"><i class="bi bi-exclamation-octagon-fill me-2"></i>Budget completed / exceeded for this month!</div>
+            {% elif status == 'warning' %}
+            <div class="alert alert-warning glass-alert mt-3 mb-0"><i class="bi bi-exclamation-triangle-fill me-2"></i>You're approaching your budget limit.</div>
+            {% else %}
+            <div class="alert alert-success glass-alert mt-3 mb-0"><i class="bi bi-check-circle-fill me-2"></i>You're within your budget. Great job!</div>
+            {% endif %}
+
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-piggy-bank"></i>
+                <p>No budget has been set for {{ month_name }} {{ year }}.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="glass-card">
+            <h6 class="card-title-custom mb-3">Recent Budget History</h6>
+            {% if history %}
+            <div class="table-responsive">
+                <table class="table table-custom mb-0">
+                    <thead><tr><th>Month</th><th>Year</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                    {% for b in history %}
+                    <tr><td>{{ b.month }}</td><td>{{ b.year }}</td><td class="text-end">{{ b.amount | currency(current_user.currency) }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="bi bi-clock-history"></i><p>No budget history yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

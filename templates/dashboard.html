@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - {{ app_name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+{% for note in notifications %}
+<div class="alert alert-{{ note.type }} glass-alert d-flex align-items-center">
+    <i class="bi bi-bell-fill me-2"></i>{{ note.message }}
+</div>
+{% endfor %}
+
+<!-- Quick Add -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <button class="btn btn-quick btn-quick-income" data-bs-toggle="modal" data-bs-target="#quickIncomeModal">
+        <i class="bi bi-plus-circle-fill me-1"></i> Add Income
+    </button>
+    <button class="btn btn-quick btn-quick-expense" data-bs-toggle="modal" data-bs-target="#quickExpenseModal">
+        <i class="bi bi-plus-circle-fill me-1"></i> Add Expense
+    </button>
+    <a href="{{ url_for('budget.view_budget') }}" class="btn btn-quick btn-quick-budget">
+        <i class="bi bi-pie-chart-fill me-1"></i> Manage Budget
+    </a>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card glass-card">
+            <div class="kpi-icon bg-income"><i class="bi bi-cash-coin"></i></div>
+            <div class="kpi-value">{{ total_income | currency(current_user.currency) }}</div>
+            <div class="kpi-label">Total Income</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card glass-card">
+            <div class="kpi-icon bg-expense"><i class="bi bi-wallet2"></i></div>
+            <div class="kpi-value">{{ total_expense | currency(current_user.currency) }}</div>
+            <div class="kpi-label">Total Expense</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card glass-card">
+            <div class="kpi-icon bg-balance"><i class="bi bi-bank2"></i></div>
+            <div class="kpi-value">{{ balance | currency(current_user.currency) }}</div>
+            <div class="kpi-label">Remaining Balance</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card glass-card">
+            <div class="kpi-icon bg-savings"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="kpi-value">{{ savings_rate }}%</div>
+            <div class="kpi-label">Savings Rate</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Monthly Trend -->
+    <div class="col-lg-8">
+        <div class="glass-card chart-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="card-title-custom">Income vs Expense Trend (6 months)</h6>
+            </div>
+            <canvas id="trendChart" height="120"></canvas>
+        </div>
+    </div>
+    <!-- Category Distribution -->
+    <div class="col-lg-4">
+        <div class="glass-card chart-card h-100">
+            <h6 class="card-title-custom mb-3">Category Distribution ({{ current_month_name }})</h6>
+            {% if category_labels %}
+            <canvas id="categoryChart" height="220"></canvas>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-pie-chart"></i>
+                <p>No expenses recorded this month yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- AI Prediction Card -->
+    <div class="col-lg-4">
+        <div class="glass-card prediction-card h-100">
+            <div class="d-flex align-items-center mb-2">
+                <i class="bi bi-robot fs-3 me-2"></i>
+                <h6 class="card-title-custom mb-0">AI Prediction — Next Month</h6>
+            </div>
+            <div class="prediction-row">
+                <span>Predicted Expense</span>
+                <strong>{{ prediction.predicted_expense | currency(current_user.currency) }}</strong>
+            </div>
+            <div class="prediction-row">
+                <span>Predicted Savings</span>
+                <strong class="{{ 'text-danger' if prediction.predicted_savings < 0 else 'text-success' }}">
+                    {{ prediction.predicted_savings | currency(current_user.currency) }}
+                </strong>
+            </div>
+            <div class="prediction-row">
+                <span>Overspend Risk</span>
+                <span class="badge risk-badge risk-{{ prediction.overspend_risk | lower }}">{{ prediction.overspend_risk }}</span>
+            </div>
+            <div class="mt-2">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>Confidence Score</span><span>{{ prediction.confidence }}%</span>
+                </div>
+                <div class="progress progress-thin">
+                    <div class="progress-bar bg-gradient-purple" style="width: {{ prediction.confidence }}%"></div>
+                </div>
+                <p class="small text-muted mt-2 mb-0">Method: {{ prediction.method }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Budget Status -->
+    <div class="col-lg-4">
+        <div class="glass-card h-100">
+            <h6 class="card-title-custom mb-3">Budget Status ({{ current_month_name }})</h6>
+            {% if budget %}
+            <div class="d-flex justify-content-between small mb-1">
+                <span>{{ month_expense | currency(current_user.currency) }} spent</span>
+                <span>{{ budget.amount | currency(current_user.currency) }} budget</span>
+            </div>
+            <div class="progress progress-thick mb-2">
+                <div class="progress-bar {{ 'bg-danger' if budget_status == 'exceeded' else 'bg-warning' if budget_status == 'warning' else 'bg-success' }}"
+                     style="width: {{ [budget_percentage, 100] | min }}%"></div>
+            </div>
+            <p class="small mb-0">
+                {% if budget_status == 'exceeded' %}
+                    <span class="text-danger"><i class="bi bi-exclamation-octagon-fill"></i> Budget exceeded by {{ budget_percentage - 100 }}%!</span>
+                {% elif budget_status == 'warning' %}
+                    <span class="text-warning"><i class="bi bi-exclamation-triangle-fill"></i> {{ budget_percentage }}% of budget used.</span>
+                {% else %}
+                    <span class="text-success"><i class="bi bi-check-circle-fill"></i> On track — {{ budget_percentage }}% used.</span>
+                {% endif %}
+            </p>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-piggy-bank"></i>
+                <p>No budget set for this month.</p>
+                <a href="{{ url_for('budget.view_budget') }}" class="btn btn-sm btn-gradient">Set Budget</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Financial Health Score -->
+    <div class="col-lg-4">
+        <div class="glass-card h-100 text-center">
+            <h6 class="card-title-custom mb-3">Financial Health Score</h6>
+            <div class="health-score-ring" style="--score: {{ health_score }}">
+                <span>{{ health_score }}</span>
+            </div>
+            <p class="small text-muted mt-3 mb-0">
+                {% if health_score >= 75 %}Excellent financial habits! Keep it up.
+                {% elif health_score >= 50 %}Good progress — a little more saving will help.
+                {% else %}There's room to improve savings and budgeting.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Recent Transactions -->
+    <div class="col-lg-7">
+        <div class="glass-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="card-title-custom mb-0">Recent Transactions</h6>
+                <div>
+                    <a href="{{ url_for('income.list_income') }}" class="small me-2">View Income</a>
+                    <a href="{{ url_for('expense.list_expense') }}" class="small">View Expenses</a>
+                </div>
+            </div>
+            {% if recent %}
+            <div class="table-responsive">
+                <table class="table table-custom mb-0">
+                    <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                    {% for r in recent %}
+                        <tr>
+                            <td>{{ r.obj.date | dateformat }}</td>
+                            <td><span class="badge {{ 'badge-income' if r.type == 'Income' else 'badge-expense' }}">{{ r.type }}</span></td>
+                            <td>{{ r.obj.category }}</td>
+                            <td class="text-muted">{{ r.obj.description or '—' }}</td>
+                            <td class="text-end {{ 'text-success' if r.type == 'Income' else 'text-danger' }}">
+                                {{ '+' if r.type == 'Income' else '-' }}{{ r.obj.amount | currency(current_user.currency) }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <p>No transactions yet. Add your first income or expense!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Badges -->
+    <div class="col-lg-5">
+        <div class="glass-card h-100">
+            <h6 class="card-title-custom mb-3">Achievement Badges</h6>
+            {% if badges %}
+            <div class="badge-grid">
+                {% for b in badges %}
+                <div class="badge-item" title="{{ b.description }}">
+                    <i class="bi {{ b.icon }}"></i>
+                    <span>{{ b.name }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-trophy"></i>
+                <p>Start tracking to unlock badges!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% include "partials/_quick_add_modals.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.dashboardData = {
+        trendLabels: {{ trend_labels | tojson }},
+        trendIncome: {{ trend_income | tojson }},
+        trendExpense: {{ trend_expense | tojson }},
+        categoryLabels: {{ category_labels | tojson }},
+        categoryValues: {{ category_values | tojson }}
+    };
+</script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

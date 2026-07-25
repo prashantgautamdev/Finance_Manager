@@ -1,0 +1,18 @@
+<div class="modal fade" id="exportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card">
+            <div class="modal-header border-0">
+                <h5 class="modal-title"><i class="bi bi-file-earmark-arrow-down-fill me-2"></i>Export Reports</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">Download your complete transaction history in your preferred format.</p>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('reports.export_pdf') }}" class="btn btn-export"><i class="bi bi-filetype-pdf me-2"></i>Download PDF Report</a>
+                    <a href="{{ url_for('reports.export_excel') }}" class="btn btn-export"><i class="bi bi-filetype-xlsx me-2"></i>Download Excel Report</a>
+                    <a href="{{ url_for('reports.export_csv') }}" class="btn btn-export"><i class="bi bi-filetype-csv me-2"></i>Download CSV Report</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ current_user.theme if current_user.is_authenticated else 'light' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💰</text></svg>">
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css">
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <span class="brand-icon">💰</span>
+            <span class="brand-text">Finance<span class="brand-accent">AI</span></span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('dashboard.index') }}" class="nav-link {{ 'active' if request.endpoint == 'dashboard.index' }}">
+                <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('income.list_income') }}" class="nav-link {{ 'active' if request.endpoint == 'income.list_income' }}">
+                <i class="bi bi-cash-coin"></i><span>Income</span>
+            </a>
+            <a href="{{ url_for('expense.list_expense') }}" class="nav-link {{ 'active' if request.endpoint == 'expense.list_expense' }}">
+                <i class="bi bi-wallet2"></i><span>Expenses</span>
+            </a>
+            <a href="{{ url_for('budget.view_budget') }}" class="nav-link {{ 'active' if request.endpoint == 'budget.view_budget' }}">
+                <i class="bi bi-pie-chart-fill"></i><span>Budget</span>
+            </a>
+            <a href="{{ url_for('reports.analytics') }}" class="nav-link {{ 'active' if request.endpoint == 'reports.analytics' }}">
+                <i class="bi bi-graph-up-arrow"></i><span>Analytics</span>
+            </a>
+            <a href="#" class="nav-link" data-bs-toggle="modal" data-bs-target="#exportModal">
+                <i class="bi bi-file-earmark-arrow-down-fill"></i><span>Reports</span>
+            </a>
+            <a href="{{ url_for('settings.view_settings') }}" class="nav-link {{ 'active' if request.endpoint == 'settings.view_settings' }}">
+                <i class="bi bi-gear-fill"></i><span>Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="{{ url_for('auth.logout') }}" class="nav-link logout-link">
+                <i class="bi bi-box-arrow-right"></i><span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-area">
+        <!-- Sticky Navbar -->
+        <header class="topbar">
+            <button class="btn-icon d-lg-none" id="sidebarToggle"><i class="bi bi-list"></i></button>
+
+            <div class="topbar-title">
+                <h5 class="mb-0">{% block page_title %}Dashboard{% endblock %}</h5>
+            </div>
+
+            <div class="topbar-actions">
+                <button class="btn-icon" id="themeToggle" title="Toggle dark mode">
+                    <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+                </button>
+                <div class="dropdown">
+                    <button class="user-chip" data-bs-toggle="dropdown">
+                        <img src="{{ url_for('static', filename='uploads/' + current_user.photo) if current_user.photo != 'default.png' else url_for('static', filename='images/default-avatar.svg') }}"
+                             class="avatar-sm" alt="avatar" onerror="this.src='{{ url_for('static', filename='images/default-avatar.svg') }}'">
+                        <span class="d-none d-md-inline">{{ current_user.name }}</span>
+                        <i class="bi bi-chevron-down small"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ url_for('settings.view_settings') }}"><i class="bi bi-person-fill me-2"></i>Profile</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('settings.view_settings') }}"><i class="bi bi-gear-fill me-2"></i>Settings</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% include "partials/_flash.html" %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+{% include "partials/_export_modal.html" %}
+
+{% else %}
+    {% block auth_content %}{% endblock %}
+{% endif %}
+
+<!-- Bootstrap Bundle -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
